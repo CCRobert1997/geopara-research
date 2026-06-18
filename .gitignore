@@ -1,0 +1,40 @@
+# Code-only backup (Shangyu 2026-06-18): data, outputs, checkpoints NOT backed up.
+# Heavy data / output directories
+ckpts/
+models/
+samples/
+data/
+results/
+figures/
+
+# Binary / model / data / media files anywhere
+**/*.pt
+**/*.pth
+**/*.ckpt
+**/*.safetensors
+**/*.bin
+**/*.onnx
+**/*.npy
+**/*.npz
+**/*.png
+**/*.jpg
+**/*.jpeg
+**/*.gif
+**/*.mp4
+**/*.csv
+**/*.parquet
+**/*.tar
+**/*.tar.gz
+**/*.zip
+**/*.pkl
+**/*.pickle
+**/*.log
+
+# Envs / caches
+**/*venv*/
+**/__pycache__/
+.ipynb_checkpoints/
+
+# embedded third-party baseline (recoverable from its own remote)
+e2_competitors/ziplora-pytorch/
+e2_competitors/ziplora-pytorch
