@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GeoPaRa —— 投影适配器在格拉斯曼流形上的闭式最优合并</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/white.min.css" id="theme">
+<style>
+:root{
+ --ink:#1a2233; --muted:#5b6678; --accent:#1f6feb; --accent2:#0e8a6e;
+ --warn:#b3541e; --bg:#ffffff; --soft:#f4f7fb; --line:#dbe3ee;
+}
+.reveal{font-family:-apple-system,"Segoe UI",Inter,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+ font-size:30px; color:var(--ink);}
+.reveal h1,.reveal h2,.reveal h3,.reveal h4{color:var(--ink); font-weight:750; letter-spacing:-.01em; text-transform:none; margin-bottom:.35em; line-height:1.15;}
+.reveal h1{font-size:1.9em;} .reveal h2{font-size:1.35em;} .reveal h3{font-size:1.08em; color:var(--accent);}
+.reveal section{text-align:left;}
+.reveal .slides section .fragment.highlight-current-blue.current-fragment{color:var(--accent);}
+.reveal p,.reveal li{line-height:1.5;}
+.reveal ul,.reveal ol{margin-left:1em; width:100%;}
+.reveal li{margin:.28em 0;}
+.reveal strong{color:var(--accent); font-weight:700;}
+.reveal em{color:var(--warn); font-style:normal; font-weight:600;}
+.reveal a{color:var(--accent);}
+.reveal small,.reveal .cite{color:var(--muted); font-size:.62em;}
+
+/* ---- title slide ---- */
+.title-slide{display:flex; flex-direction:column; justify-content:center; height:100%;}
+.title-slide .kicker{color:var(--accent); font-weight:700; letter-spacing:.06em; text-transform:uppercase; font-size:.62em;}
+.title-slide h1{font-size:1.7em; margin:.25em 0;}
+.title-slide .tagline{color:var(--muted); font-size:.82em; max-width:24em;}
+.title-slide .byline{margin-top:1.2em; color:var(--ink); font-size:.7em;}
+.title-slide .venue{color:var(--muted); font-size:.6em;}
+
+/* ---- section divider ---- */
+.divider{background:linear-gradient(135deg,#12233f,#1f6feb); height:100%; display:flex; flex-direction:column; justify-content:center; margin:-40px; padding:40px 80px; border-radius:0;}
+.divider h2, .divider h1, .divider p, .divider .kicker{color:#fff !important;}
+.divider .kicker{opacity:.8; letter-spacing:.08em; text-transform:uppercase; font-size:.6em; font-weight:700;}
+.divider h2{font-size:1.8em; border:none;}
+
+/* ---- callout boxes ---- */
+.box{border-radius:14px; padding:.7em 1em; margin:.5em 0; border:1px solid var(--line); background:var(--soft); font-size:.9em;}
+.box .tag{display:inline-block; font-size:.62em; font-weight:800; letter-spacing:.04em; padding:.15em .6em; border-radius:20px; margin-bottom:.35em;}
+.intuition{background:#eef5ff; border-color:#cfe0fb;} .intuition .tag{background:var(--accent); color:#fff;}
+.statview{background:#eafaf4; border-color:#c7ecdd;} .statview .tag{background:var(--accent2); color:#fff;}
+.keyidea{background:#fff7ec; border-color:#f3dcbb;} .keyidea .tag{background:var(--warn); color:#fff;}
+.result{background:#f3f0ff; border-color:#ddd4f7;} .result .tag{background:#6b46c1; color:#fff;}
+.deep{background:#fdeef2; border-color:#f6cdd9;} .deep .tag{background:#b3245b; color:#fff;}
+.warnbox{background:#fff4f0; border-color:#f6cdbb;} .warnbox .tag{background:var(--warn); color:#fff;}
+
+/* ---- layout helpers ---- */
+.cols{display:flex; gap:1.1em; align-items:flex-start;}
+.cols > *{flex:1; min-width:0;}
+.center{text-align:center;}
+.big{font-size:1.5em; font-weight:750; color:var(--accent); line-height:1.2;}
+.lead{font-size:1.05em; color:var(--ink);}
+figure{margin:.3em auto; text-align:center;}
+figure img{max-height:44vh; width:auto; border-radius:10px; border:1px solid var(--line); background:#fff;}
+svg{display:block;margin:0 auto;}
+figcaption{color:var(--muted); font-size:.6em; margin-top:.35em;}
+.reveal table{font-size:.68em; margin:.3em auto; border-collapse:collapse; width:100%;}
+.reveal table th{background:#12233f; color:#fff; padding:.35em .5em; font-weight:700;}
+.reveal table td{padding:.3em .5em; border-bottom:1px solid var(--line);}
+.reveal table tr:nth-child(even) td{background:var(--soft);}
+.win{color:var(--accent2); font-weight:700;}
+.reveal .slide-number{background:transparent; color:var(--muted); font-size:14px;}
+.pill{display:inline-block; background:var(--soft); border:1px solid var(--line); border-radius:20px; padding:.1em .7em; font-size:.72em; margin:.15em;}
+.footnote{margin-top:.6em; display:block; clear:both; color:var(--muted); font-size:.5em;}
+kbd{background:#12233f;color:#fff;border-radius:5px;padding:.05em .4em;font-size:.8em;}
+</style>
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+<!-- ============ 1. TITLE ============ -->
+<section class="title-slide" data-background-color="#ffffff">
+ <div class="kicker">扩散模型 · 子空间几何 · 格拉斯曼流形</div>
+ <h1>GeoPaRa：投影适配器在格拉斯曼流形上的闭式最优合并</h1>
+ <p class="tagline">当你通过<strong>删除一个子空间</strong>把图像模型"收缩"到某个概念上时，把几个这样的编辑合起来，本质上就是一个<strong>子空间求平均</strong>的问题——而它有一个干净、可证最优的闭式解。</p>
+ <div class="byline"><strong>Anonymous</strong><br><span class="venue"></span></div>
+</section>
+
+<!-- ============ 2. 30-SECOND VERSION ============ -->
+<section>
+ <h2>30 秒版本</h2>
+ <div class="box intuition"><span class="tag">一口气说完</span>
+ 为了教会图像 AI 一个新概念（某只特定的狗、某种画风），有些方法会从模型权重里<strong>删掉</strong>一个小子空间。每个这样的编辑，其实都是<strong>某个"子空间流形"上的一个点</strong>。当你想同时要好几个概念时，就必须把这些编辑<strong>合并</strong>起来。我们证明：合并就是对这些子空间做<strong>加权平均</strong>，并且它有一个<strong>闭式最优解</strong>——只需一次特征分解，可证最优。</div>
+ <div class="box statview"><span class="tag">统计学家视角</span>
+ 这里的"适配器"就是一个<strong>投影矩阵</strong> \( \mathbf{I}-\mathbf{Q}\mathbf{Q}^\top \)。合并 = 找出与一组给定投影<em>最接近</em>的秩-\(r'\) 投影。它的解就是<strong>加权投影和的前几个特征向量</strong>——和 <strong>PCA / Eckart–Young</strong> 一模一样的数学，只是披了"子空间均值"的外衣。主角度、CCA、投影最小二乘，全都会出现。</div>
+</section>
+
+<!-- ============ 3. ROADMAP ============ -->
+<section>
+ <h2>路线图</h2>
+ <div class="cols">
+ <div>
+ <div class="box"><span class="tag" style="background:#12233f;color:#fff">第一部分 · 从零讲背景</span>
+ 图像 AI → 把权重看成矩阵 → 什么是"适配器" → <strong>投影</strong>适配器 → 子空间、<strong>格拉斯曼流形</strong>、主角度 → "合并"是什么、为什么现在的合并是坏的。</div>
+ <div class="box"><span class="tag" style="background:#12233f;color:#fff">第二部分 · 核心思想 + 方法</span>
+ 合并 = 加权子空间均值 → <strong>闭式最优解</strong>（一次特征分解）→ 为什么它推广了旧的启发式做法。</div>
+ </div>
+ <div>
+ <div class="box"><span class="tag" style="background:#12233f;color:#fff">第三部分 · 实验</span>
+ 真实数字：子空间层面的胜出（甚至赢过"最优排序"的基线），在一个我们<em>并不</em>优化的指标上取得最差情形的身份提升，以及定性画廊。</div>
+ <div class="box"><span class="tag" style="background:#12233f;color:#fff">第四部分 · 深度 + 诚实</span>
+ 第二个模型（SDXL）、与实践者真正在用的合并法对比、8 页附录——以及对效果偏小之处的坦诚说明。</div>
+ </div>
+ </div>
+</section>
+
+<!-- ============ PART 1 DIVIDER ============ -->
+<section data-background-color="#12233f">
+ <div class="divider"><div class="kicker">第一部分</div><h2>背景：从零开始搭建整个世界</h2>
+ <p style="font-size:.7em;opacity:.9">不假设任何神经网络知识——只用线性代数、PCA/SVD、投影。</p></div>
+</section>
+
+<!-- ============ 4. what is a T2I diffusion model ============ -->
+<section>
+ <h2>什么是"文生图扩散模型"？</h2>
+ <ul>
+ <li>一个把文字提示（<em>"一只在沙滩上的柯基"</em>）变成图像的大型函数。</li>
+ <li>它的做法是：从<strong>纯噪声</strong>出发，一步步反复<strong>去噪</strong>，直到浮现出一张干净的图——就像慢慢把一张模糊照片调清晰。</li>
+ <li>它所有的"知识"都存在几百万个数字里，排成一张张<strong>权重矩阵</strong> \( \mathbf{W}_0 \)。训练一次性定好这些数字，之后就<strong>冻结</strong>不动。</li>
+ </ul>
+ <div class="box statview"><span class="tag">统计学家视角</span>
+ 把它想成一个巨大的参数化映射 \( g_{\mathbf{W}}(\text{提示}, \text{噪声}) \to \text{图像} \)。我们做的一切都是<strong>对矩阵 \( \mathbf{W}_0 \) 做线性代数手术</strong>——从不碰其余（复杂的）部分。</div>
+</section>
+
+<!-- ============ 5. weights + personalization ============ -->
+<section>
+ <h2>问题：给一个冻结的模型做个性化</h2>
+ <ul>
+ <li>基础模型画的是<em>泛泛</em>的狗。你想要<strong>你自己</strong>的那只狗——从大约 4 张照片里学到的一个特定概念。</li>
+ <li>重训整个模型既庞大又有破坏性。于是我们学一个很小的<strong>适配器</strong>：对冻结权重 \( \mathbf{W}_0 \) 的一个微小编辑。</li>
+ </ul>
+ <div class="cols">
+ <div class="box intuition"><span class="tag">类比</span> 模型是一本印好的教科书。适配器是一叠薄薄的<strong>透明贴膜</strong>——你不重印这本书，只在上面夹一张小小的更正。</div>
+ <div class="box statview"><span class="tag">统计学家视角</span> 这是对固定的高维参数的一个<strong>低维修正</strong>——就像往一个固定回归里加几个基函数，而不是全部重新拟合。</div>
+ </div>
+</section>
+
+<!-- ============ 6. additive adapters ============ -->
+<section>
+ <h2>常见的适配器：<em>增加</em>容量（LoRA）</h2>
+ <p>大多数适配器是<strong>加性</strong>的——它们往冻结权重上<strong>加</strong>一个小的低秩矩阵：</p>
+ <p>\[ \mathbf{W} \;=\; \mathbf{W}_0 \;+\; \mathbf{B}\mathbf{A}, \qquad \mathbf{B}\in\mathbb{R}^{d\times r},\ \mathbf{A}\in\mathbb{R}^{r\times d'} \]</p>
+ <p><strong>用大白话说：</strong>保留冻结矩阵，再加一个秩-\(r\) 的凸包 \( \mathbf{B}\mathbf{A} \)（\(r\) 很小，比如 4–32）。这就是 <strong>LoRA</strong>，这个领域的主力工具。</p>
+ <div class="box statview"><span class="tag">统计学家视角</span> 对固定设计矩阵的一个<strong>秩-\(r\) 更新</strong>。很熟悉：你通过增加几个方向来丰富模型。</div>
+</section>
+
+<!-- ============ 7. restriction / projection adapters PaRa ============ -->
+<section>
+ <h2>另一类：<em>删除</em>容量（PaRa）</h2>
+ <p>有一类更新的方法反其道而行——它不<strong>加</strong>方向，而是<strong>删掉</strong>一个子空间。这就是 <strong>PaRa</strong>，也是我们这篇论文所依托的基础：</p>
+ <p>\[ \mathbf{W}_{\text{reduce}} \;=\; (\mathbf{I} - \mathbf{Q}\mathbf{Q}^\top)\,\mathbf{W}_0, \qquad \mathbf{Q}^\top\mathbf{Q}=\mathbf{I}_r \]</p>
+ <ul>
+ <li>\( \mathbf{Q}\in\mathbb{R}^{d\times r} \) 是某个 \(r\) 维子空间的一组正交基。</li>
+ <li>\( \mathbf{Q}\mathbf{Q}^\top \) 是投影到那个子空间的<strong>正交投影算子</strong>；\( \mathbf{I}-\mathbf{Q}\mathbf{Q}^\top \) 则投影到它的<strong>正交补</strong>。</li>
+ <li>于是我们<strong>剥掉</strong>每个权重列落在那个子空间里的部分——<strong>收缩</strong>模型能画的东西，把它引向目标概念。</li>
+ </ul>
+</section>
+
+<!-- ============ 7b. star of the show ============ -->
+<section>
+ <h2>全剧主角：是<em>子空间</em>，不是那组基</h2>
+ <div class="box keyidea"><span class="tag">全剧主角</span> 一个"投影适配器"<em>就是</em>一个投影矩阵 \( \mathbf{I}-\mathbf{Q}\mathbf{Q}^\top \)。可学的对象<strong>不是</strong>矩阵 \(\mathbf{Q}\) 本身——而是<strong>它张成的那个子空间</strong> \( \operatorname{col}(\mathbf{Q}) \)。这一个洞察，撑起了整篇论文。</div>
+ <div class="box statview"><span class="tag">统计学家视角</span>
+ \( \mathbf{Q}\mathbf{Q}^\top \) 就是投影到 \( \operatorname{col}(\mathbf{Q}) \) 的<strong>帽子矩阵 / 最小二乘投影</strong>；\( (\mathbf{I}-\mathbf{Q}\mathbf{Q}^\top) \) 是<strong>取残差算子</strong>。PaRa 字面上就是把权重矩阵<strong>对一个学到的子空间取残差</strong>。</div>
+</section>
+
+<!-- ============ DIAGRAM D2: projection adapter ============ -->
+<section>
+ <h2>图解：\( \mathbf{I}-\mathbf{Q}\mathbf{Q}^\top \) 对一个权重列做了什么</h2>
+ <figure>
+ <svg viewBox="0 0 760 380" style="width:100%;height:auto;max-height:44vh">
+  <defs><marker id="pa1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#5b6678"/></marker></defs>
+  <rect x="10" y="10" width="740" height="360" rx="14" fill="#f4f7fb" stroke="#dbe3ee"/>
+  <line x1="120" y1="300" x2="700" y2="300" stroke="#1f6feb" stroke-width="3"/>
+  <text x="590" y="288" font-size="17" fill="#1f6feb">span(Q) —— 被删的子空间</text>
+  <circle cx="150" cy="300" r="5" fill="#12233f"/>
+  <text x="150" y="326" text-anchor="middle" font-size="15" fill="#5b6678">原点 O</text>
+  <line x1="150" y1="300" x2="470" y2="110" stroke="#12233f" stroke-width="3" marker-end="url(#pa1)"/>
+  <text x="290" y="182" font-size="17" fill="#12233f">v（一个权重列）</text>
+  <line x1="150" y1="300" x2="470" y2="300" stroke="#b3541e" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#pa1)"/>
+  <text x="228" y="325" font-size="16" fill="#b3541e">QQᵀv —— 被删掉的分量</text>
+  <line x1="470" y1="300" x2="470" y2="110" stroke="#0e8a6e" stroke-width="3" marker-end="url(#pa1)"/>
+  <text x="486" y="205" font-size="16" fill="#0e8a6e">(I−QQᵀ)v —— 保留</text>
+  <path d="M470,282 L452,282 L452,300" fill="none" stroke="#5b6678" stroke-width="1.5"/>
+ </svg>
+ <figcaption>每个权重列都被拆成落在 <strong>span(Q)</strong> 里的部分（删掉）和与之垂直的<strong>残差</strong>（保留）。PaRa 删掉这个子空间，用残差把冻结模型引向目标概念。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ 9. subspaces / column space ============ -->
+<section>
+ <h2>温习：子空间，及其列空间</h2>
+ <ul>
+ <li>\(\mathbb{R}^d\) 的一个 \(r\) 维<strong>子空间</strong>，就是过原点、由 \(r\) 个独立方向张成的一张"平面"。</li>
+ <li>许多不同的矩阵 \(\mathbf{Q}\) 会张成<strong>同一个</strong>子空间：把列旋转/重新组合，<em>张成不变</em>。</li>
+ <li>一个子空间有一个不依赖于基的标准指纹：它的<strong>投影矩阵</strong> \( \mathbf{Q}\mathbf{Q}^\top \)。</li>
+ </ul>
+ <div class="box statview"><span class="tag">统计学家视角</span> 这就是 <strong>PCA / SVD</strong> 的世界：子空间 = 若干主方向张成的空间；投影算子 = "只保留这些成分"。同一主子空间的两组基是可以互换的。</div>
+</section>
+
+<!-- ============ 10. the Grassmannian ============ -->
+<section>
+ <h2>格拉斯曼流形：一个<em>以子空间为点</em>的空间</h2>
+ <div class="cols">
+ <div>
+ <ul>
+ <li>把 \(\mathbb{R}^d\) 里<em>所有</em> \(r\) 维子空间收进一个集合。这个集合是一个光滑流形：<strong>格拉斯曼流形</strong> \( \operatorname{Gr}(r,d) \)。</li>
+ <li>\(\operatorname{Gr}(r,d)\) 的每一个点<strong>就是</strong>一整个子空间（一整个投影算子）。</li>
+ <li>它的维数是 \( r(d-r) \)——不是 \(dr\)。</li>
+ </ul>
+ </div>
+ <div class="box intuition"><span class="tag">画面</span> \( \operatorname{Gr}(1,3) \) = 三维中过原点的所有直线 = 球面上把对径点粘起来的点集。"在格拉斯曼流形上移动" = <strong>让子空间倾斜</strong>。</div>
+ </div>
+ <div class="box keyidea"><span class="tag">重新表述</span> 一个 PaRa 适配器就是<strong>\( \operatorname{Gr}(r,d) \) 上的一个点</strong>。训练它 = 在这个流形上行走。合并若干个 = 在它上面<strong>对点求平均</strong>。这就是全文的世界观。</div>
+</section>
+
+<!-- ============ 11. principal angles ============ -->
+<section>
+ <h2>两个子空间隔多远？主角度</h2>
+ <ul>
+ <li>两个子空间以一组<strong>主角度</strong> \( \theta_1,\dots,\theta_r \) 相交——即它们之间的正则角（0° = 方向重合，90° = 正交）。</li>
+ <li>自然的距离（<strong>弦距 / 投影度量</strong>）是 \[ \|\mathbf{Q}\mathbf{Q}^\top - \mathbf{Q}'\mathbf{Q}'^\top\|_F^2 \;=\; 2\sum_{\ell}\sin^2\theta_\ell . \]</li>
+ </ul>
+ <div class="box statview"><span class="tag">统计学家视角</span> 主角度正是<strong>典型相关分析（CCA）</strong>算出来的东西：\( \cos\theta_\ell \) 就是两组方向之间的典型相关系数。子空间距离 = 两个张成有多<strong>不相关</strong>对统计学家来说：这就是你的 CCA，只是戴了顶几何的帽子。</div>
+</section>
+
+<!-- ============ NEW: CCA worked micro-example ============ -->
+<section>
+ <h2>一个小小的算例：主角度<em>就是</em> CCA 相关系数</h2>
+ <ul>
+ <li>取 \(\mathbb{R}^3\) 中过原点的两条直线（1 维子空间），单位方向向量为 \( \mathbf{u} \) 和 \( \mathbf{v} \)。</li>
+ <li>它们唯一的主角度是 \( \theta=\arccos|\mathbf{u}^\top\mathbf{v}| \)。若 \( \mathbf{u}^\top\mathbf{v}=0.8 \)，则 \( \theta\approx37^\circ \)——相当接近。</li>
+ <li>子空间距离是 \( \|\mathbf{u}\mathbf{u}^\top-\mathbf{v}\mathbf{v}^\top\|_F^2 = 2\sin^2\theta = 2(1-0.8^2)=0.72 \)。</li>
+ </ul>
+ <div class="box statview"><span class="tag">统计学家视角</span> 那个 \( 0.8 \) 正是 CCA 在这两个一维"视图"之间会报出的<strong>典型相关系数</strong>。相关越高 → 角越小 → 子空间距离越小。<strong>捕获能量</strong>（马上就讲）是它的多维版本：<strong>\( \cos^2\theta_\ell \) 的平均值</strong>，一个类 \( R^2 \) 的数。</div>
+</section>
+
+<!-- ============ DIAGRAM D1: subspace as point + principal angle ============ -->
+<section>
+ <h2>图解：一个子空间就是一个点；两个子空间相交成角 \( \theta \)</h2>
+ <figure>
+ <svg viewBox="0 0 760 380" style="width:100%;height:auto;max-height:44vh">
+  <rect x="10" y="10" width="740" height="360" rx="14" fill="#f4f7fb" stroke="#dbe3ee"/>
+  <circle cx="180" cy="320" r="5" fill="#12233f"/>
+  <text x="180" y="346" text-anchor="middle" font-size="15" fill="#5b6678">原点 O</text>
+  <line x1="180" y1="320" x2="640" y2="120" stroke="#1f6feb" stroke-width="3.5"/>
+  <text x="648" y="118" font-size="17" fill="#1f6feb">span(Q₁)</text>
+  <line x1="180" y1="320" x2="470" y2="60" stroke="#0e8a6e" stroke-width="3.5"/>
+  <text x="470" y="50" font-size="17" fill="#0e8a6e">span(Q₂)</text>
+  <path d="M299,268 A130,130 0 0,0 277,233" fill="none" stroke="#b3541e" stroke-width="3"/>
+  <text x="268" y="258" font-size="21" fill="#b3541e">θ</text>
+ </svg>
+ <figcaption>每条过原点的直线就是一个<strong>子空间</strong> = 格拉斯曼流形 \( \operatorname{Gr}(r,d) \) 上的一个点。它们之间的<strong>主角度 \( \theta \)</strong>（一个 CCA 角）衡量两个子空间差多远：\( 0^\circ \) 完全相同，\( 90^\circ \) 正交。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ 12. gauge symmetry ============ -->
+<section>
+ <h2>PaRa 白白留下的冗余</h2>
+ <p>损失只通过 \(\mathbf{B}\) 的张成依赖于它，因为 \( \mathbf{Q}\mathbf{Q}^\top=\mathbf{B}(\mathbf{B}^\top\mathbf{B})^{-1}\mathbf{B}^\top \)。于是对<em>任意</em>可逆的 \( \mathbf{G} \)：</p>
+ <p>\[ \mathcal{L}(\mathbf{B}) \;=\; \mathcal{L}(\mathbf{B}\mathbf{G}), \qquad \mathbf{G}\in \operatorname{GL}(r) \]</p>
+ <ul>
+ <li>一整个 \(r^2\) 维的矩阵族给出<strong>完全相同</strong>的模型——即损失里的一个<strong>平坦方向</strong>（"规范"）。</li>
+ <li>真正的自由度是 \( r(d-r) \)（格拉斯曼流形），而不是 \(dr\)。多出来的 \(r^2\) 纯属冗余。</li>
+ </ul>
+ <div class="box statview"><span class="tag">统计学家视角</span> 一个教科书式的<strong>可识别性 / 过参数化</strong>问题：参数只在<em>相差一个 \(\operatorname{GL}(r)\) 重参数化</em>的意义下可识别。海森矩阵处处有 \(r^2\) 个精确为零的特征值——一个<strong>秩亏的信息矩阵</strong>。</div>
+</section>
+
+<!-- ============ 13. what merging means ============ -->
+<section>
+ <h2>真正的问题来了：<em>合并</em>好几个概念</h2>
+ <ul>
+ <li>给<em>你的狗</em>训一个适配器、给<em>你的墨镜</em>训一个、再给<em>一把茶壶</em>训一个。每个都是一个子空间 \( \mathbf{Q}_i \)。</li>
+ <li>你想要<strong>一个</strong>能同时服务<strong>所有</strong>概念的适配器——这样才能提示"一只 &lt;狗&gt; 戴着 &lt;墨镜&gt; 配一把 &lt;茶壶&gt;"。</li>
+ <li>这意味着把这些子空间<strong>合并</strong>成一个尺寸受限的子空间（一个<strong>秩预算</strong> \(r'\)，因为你不能无限删方向，否则会毁掉模型）。</li>
+ </ul>
+ <div class="box intuition"><span class="tag">类比</span> 每个概念是一张"更正贴膜"。合并 = 把它们压成<strong>一张</strong>贴膜，既能同时更正所有概念，又不会厚到把整页都挡住。</div>
+</section>
+
+<!-- ============ NEW: what is a Frechet mean ============ -->
+<section>
+ <h2>"均值"到底是什么？从零讲 Fréchet 均值</h2>
+ <ul>
+ <li>一堆数的普通平均 \( \bar x \)，就是那个<strong>使到它们的平方距离之和最小</strong>的点：\( \bar x=\arg\min_m\sum_i (m-x_i)^2 \)。</li>
+ <li>保留这个<em>定义</em>，只换掉"距离"。在任何带距离 \( d(\cdot,\cdot) \) 的空间上，<strong>Fréchet 均值</strong>就是 \( \arg\min_m\sum_i w_i\,d(m,x_i)^2 \)。</li>
+ <li>我们的"点"是子空间；距离是主角度（弦距）。于是合并 \(=\) <strong>子空间的 Fréchet 均值</strong>。</li>
+ </ul>
+ <div class="box statview"><span class="tag">统计学家视角</span> 和样本均值背后完全是同一个最小二乘思想——只是搬到了格拉斯曼流形上。而且因为弦距会化成一个迹，这个特定的 Fréchet 均值有<strong>闭式解</strong>（无需迭代），不像一般的流形均值。</div>
+</section>
+
+<!-- ============ DIAGRAM D3: merge = Frechet mean on manifold ============ -->
+<section>
+ <h2>图解：合并 = 子空间流形上的一个<em>均值</em>点</h2>
+ <figure>
+ <svg viewBox="0 0 760 400" style="width:100%;height:auto;max-height:44vh">
+  <ellipse cx="380" cy="205" rx="330" ry="160" fill="#f4f7fb" stroke="#dbe3ee" stroke-width="2"/>
+  <ellipse cx="380" cy="205" rx="150" ry="160" fill="none" stroke="#dbe3ee"/>
+  <ellipse cx="380" cy="205" rx="330" ry="70" fill="none" stroke="#dbe3ee"/>
+  <text x="612" y="330" font-size="16" fill="#5b6678">Gr(r,d)</text>
+  <path d="M250,130 Q300,180 380,205" fill="none" stroke="#b3541e" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <path d="M310,300 Q345,255 380,205" fill="none" stroke="#b3541e" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <path d="M520,155 Q450,175 380,205" fill="none" stroke="#b3541e" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <circle cx="250" cy="130" r="8" fill="#1f6feb"/><text x="250" y="114" text-anchor="middle" font-size="15" fill="#1f6feb">Q₁</text>
+  <circle cx="310" cy="300" r="8" fill="#1f6feb"/><text x="310" y="322" text-anchor="middle" font-size="15" fill="#1f6feb">Q₂</text>
+  <circle cx="520" cy="155" r="8" fill="#1f6feb"/><text x="520" y="139" text-anchor="middle" font-size="15" fill="#1f6feb">Q₃</text>
+  <circle cx="380" cy="205" r="11" fill="#b3541e"/><text x="398" y="200" font-size="17" fill="#b3541e">P⋆（合并后）</text>
+ </svg>
+ <figcaption>每个训好的概念 \( \mathbf{Q}_i \) 都是格拉斯曼流形上的一个<strong>点</strong>；合并结果 \( \mathbf{P}^\star \) 是它们的<strong>加权 Fréchet 均值</strong>——同时与所有点最接近的那一个子空间。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ 14. how PaRa merges today (broken) ============ -->
+<section>
+ <h2>现在的合并怎么做——以及为什么它是坏的</h2>
+ <div class="cols">
+ <div>
+ <p><strong>PaRa 的做法：</strong>把各组基 \( [\mathbf{Q}_1,\dots,\mathbf{Q}_k] \) 拼起来、重新正交化（QR），再<strong>硬砍</strong>到一个固定秩上限 \( \gamma \)。</p>
+ <ul>
+ <li>拼出来的秩膨胀到 \( \sum_i r_i \)——模型可能<strong>崩塌</strong>。</li>
+ <li>唯一的控制是一个<em>硬截断</em> \( \gamma \)，<strong>没有任何最优性依据</strong>。</li>
+ <li>它<strong>依赖顺序</strong>：一个概念接一个概念地填预算，把落在截断线之后的那个概念<strong>饿死</strong>。</li>
+ </ul>
+ </div>
+ <div class="box warnbox"><span class="tag">原作者自己都说</span> 原始 PaRa 论文承认子空间扩展存在<em>"值得探究的代数问题"</em>。此前没人<strong>有原则地</strong>解决合并。</div>
+ </div>
+ <div class="box statview"><span class="tag">统计学家视角</span> "先拼接、再在 \(\gamma\) 处截断"是一个<strong>拍脑袋的估计量</strong>，它并不优化任何目标。我们马上就要给它一个目标。</div>
+</section>
+
+<!-- ============ DIAGRAM D4: broken concat+cap vs principled merge ============ -->
+<section>
+ <h2>坏启发式 vs 我们有原则的合并——并排对比</h2>
+ <figure>
+ <svg viewBox="0 0 760 440" style="width:100%;height:auto;max-height:46vh">
+  <defs><marker id="d4a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#5b6678"/></marker></defs>
+  <text x="20" y="40" font-size="18" font-weight="700" fill="#b3541e">现在：先拼接，再硬砍秩</text>
+  <rect x="20" y="60" width="90" height="70" rx="10" fill="#eef5ff" stroke="#1f6feb"/><text x="65" y="100" text-anchor="middle" font-size="16" fill="#12233f">Q₁ Q₂ Q₃</text>
+  <line x1="112" y1="95" x2="152" y2="95" stroke="#5b6678" stroke-width="2" marker-end="url(#d4a)"/>
+  <rect x="155" y="60" width="170" height="70" rx="10" fill="#fff4f0" stroke="#b3541e"/><text x="240" y="90" text-anchor="middle" font-size="15" fill="#12233f">拼接各组基</text><text x="240" y="112" text-anchor="middle" font-size="14" fill="#5b6678">秩膨胀到 Σrᵢ</text>
+  <line x1="327" y1="95" x2="367" y2="95" stroke="#5b6678" stroke-width="2" marker-end="url(#d4a)"/>
+  <rect x="370" y="60" width="150" height="70" rx="10" fill="#fff4f0" stroke="#b3541e"/><text x="445" y="90" text-anchor="middle" font-size="15" fill="#12233f">在 γ 处硬砍</text><text x="445" y="112" text-anchor="middle" font-size="14" fill="#5b6678">（拍脑袋、依顺序）</text>
+  <line x1="522" y1="95" x2="562" y2="95" stroke="#5b6678" stroke-width="2" marker-end="url(#d4a)"/>
+  <rect x="565" y="60" width="175" height="70" rx="10" fill="#fdece4" stroke="#b3541e" stroke-width="2"/><text x="652" y="100" text-anchor="middle" font-size="16" fill="#b3541e">1 个概念被饿死 ✗</text>
+  <line x1="20" y1="220" x2="740" y2="220" stroke="#dbe3ee" stroke-width="1.5"/>
+  <text x="20" y="270" font-size="18" font-weight="700" fill="#0e8a6e">GeoPaRa：闭式、能量最优的合并</text>
+  <rect x="20" y="290" width="90" height="70" rx="10" fill="#eef5ff" stroke="#1f6feb"/><text x="65" y="330" text-anchor="middle" font-size="16" fill="#12233f">Q₁ Q₂ Q₃</text>
+  <line x1="112" y1="325" x2="152" y2="325" stroke="#5b6678" stroke-width="2" marker-end="url(#d4a)"/>
+  <rect x="155" y="290" width="170" height="70" rx="10" fill="#eafaf4" stroke="#0e8a6e"/><text x="240" y="325" text-anchor="middle" font-size="15" fill="#12233f">M = Σ wᵢ QᵢQᵢᵀ</text><text x="240" y="345" text-anchor="middle" font-size="13" fill="#5b6678">加权投影和</text>
+  <line x1="327" y1="325" x2="367" y2="325" stroke="#5b6678" stroke-width="2" marker-end="url(#d4a)"/>
+  <rect x="370" y="290" width="150" height="70" rx="10" fill="#eafaf4" stroke="#0e8a6e"/><text x="445" y="320" text-anchor="middle" font-size="15" fill="#12233f">特征分解</text><text x="445" y="342" text-anchor="middle" font-size="14" fill="#5b6678">保留前 r′ 个</text>
+  <line x1="522" y1="325" x2="562" y2="325" stroke="#5b6678" stroke-width="2" marker-end="url(#d4a)"/>
+  <rect x="565" y="290" width="175" height="70" rx="10" fill="#e7f7f0" stroke="#0e8a6e" stroke-width="2"/><text x="652" y="330" text-anchor="middle" font-size="16" fill="#0e8a6e">平衡、最优 ✓</text>
+ </svg>
+ <figcaption>同样的输入。启发式把基拼起来再乱砍、没有任何目标；GeoPaRa 构造加权投影和 \( \mathbf{M} \)、保留其能量最高的方向——可证最优的秩-\(r'\) 合并。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ PART 2 DIVIDER ============ -->
+<section data-background-color="#12233f">
+ <div class="divider"><div class="kicker">第二部分</div><h2>先讲核心思想，再讲方法</h2></div>
+</section>
+
+<!-- ============ 15. problem made concrete ============ -->
+<section>
+ <h2>把问题讲具体</h2>
+ <div class="cols">
+ <div>
+ <p>预算 \(r'=4\)、三个概念。硬截断保住前两个、<strong>丢掉茶壶</strong>——每次出图都缺一个概念。这就是我们必须修的失效。</p>
+ <div class="box result"><span class="tag">修法预告</span> 我们的合并会<strong>平衡</strong>这三个，谁都不被饿死——同样的预算，所有概念都在。</div>
+ </div>
+ <figure>
+ <img src="figures/figure1_composition.jpg" alt="合成画廊">
+ <figcaption><strong>上排（我们的合并）：</strong>狗 + 墨镜 + 茶壶都出现。<strong>下排（拼接+截断）：</strong>总有一个概念在消失。相同提示、相同预算，各出 8 张。</figcaption>
+ </figure>
+ </div>
+</section>
+
+<!-- ============ DIAGRAM D5: headline composition schematic ============ -->
+<section>
+ <h2>头条结果，用示意图说</h2>
+ <figure>
+ <svg viewBox="0 0 760 360" style="width:100%;height:auto;max-height:44vh">
+  <text x="20" y="70" font-size="17" font-weight="700" fill="#0e8a6e">我们（GeoMerge）</text>
+  <rect x="20" y="85" width="220" height="66" rx="12" fill="#e7f7f0" stroke="#0e8a6e" stroke-width="2"/><text x="130" y="125" text-anchor="middle" font-size="18" fill="#12233f">🐕 狗</text>
+  <rect x="260" y="85" width="220" height="66" rx="12" fill="#e7f7f0" stroke="#0e8a6e" stroke-width="2"/><text x="370" y="125" text-anchor="middle" font-size="18" fill="#12233f">🕶 墨镜</text>
+  <rect x="500" y="85" width="220" height="66" rx="12" fill="#e7f7f0" stroke="#0e8a6e" stroke-width="2"/><text x="610" y="125" text-anchor="middle" font-size="18" fill="#12233f">🫖 茶壶</text>
+  <text x="20" y="230" font-size="17" font-weight="700" fill="#b3541e">拼接 + γ-截断</text>
+  <rect x="20" y="245" width="220" height="66" rx="12" fill="#eef5ff" stroke="#1f6feb"/><text x="130" y="285" text-anchor="middle" font-size="18" fill="#12233f">🐕 狗</text>
+  <rect x="260" y="245" width="220" height="66" rx="12" fill="#eef5ff" stroke="#1f6feb"/><text x="370" y="285" text-anchor="middle" font-size="18" fill="#12233f">🕶 墨镜</text>
+  <rect x="500" y="245" width="220" height="66" rx="12" fill="#fdece4" stroke="#b3541e" stroke-width="2" stroke-dasharray="7 5" opacity="0.55"/><text x="610" y="285" text-anchor="middle" font-size="18" fill="#b3541e">茶壶被丢掉 ✗</text>
+ </svg>
+ <figcaption>头条示意：在紧秩预算下，我们的合并保住<strong>全部三个</strong>概念；拼接+截断把最后一个饿死（三者全在场：出图比例 <strong>92% vs 33%</strong>）。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ 16. KEY IDEA ============ -->
+<section>
+ <h2>核心思想——一句话</h2>
+ <div class="box keyidea" style="font-size:1.05em"><span class="tag">核心思想</span>
+ 合并投影适配器<strong>不是</strong>拼基——而是找出那一个<strong>同时与所有概念投影最接近</strong>的秩-\(r'\) 投影。这是一个<strong>子空间的加权均值</strong>，而且它有<strong>闭式最优解</strong>：加权投影和的前几个特征向量。</div>
+ <div class="cols">
+ <div class="box intuition"><span class="tag">类比</span> 别把更正贴膜一张张叠上去（拼接）。而是找出<strong>那一张最能概括全部的贴膜</strong>——那个"平均更正"，而且是精确求出的。</div>
+ <div class="box statview"><span class="tag">统计学家视角</span> 它是<strong>投影矩阵空间里的一个最小二乘投影问题</strong>——而它的解是一个 <strong>PCA / 特征值问题</strong>。你早就会解了。</div>
+ </div>
+</section>
+
+<!-- ============ 17. the merge objective ============ -->
+<section>
+ <h2>方法 1/4——合并的目标函数</h2>
+ <p>给定 \(k\) 个概念投影 \( \mathbf{P}_i=\mathbf{Q}_i\mathbf{Q}_i^\top \) 和每个概念的权重 \( w_i>0 \)，把合并后的适配器定义为与它们全体<strong>最接近</strong>（加权 Frobenius）的那个秩-\(r'\) 投影：</p>
+ <p>\[ \mathbf{P}^\star \;=\; \arg\min_{\substack{\mathbf{P}^2=\mathbf{P}=\mathbf{P}^\top \\ \operatorname{rank}(\mathbf{P})=r'}} \ \sum_{i=1}^{k} w_i\,\big\|\mathbf{P}-\mathbf{P}_i\big\|_F^2 \]</p>
+ <p><strong>用大白话说：</strong>在所有秩-\(r'\) 的正交投影里，挑出那个（对各概念求和、按重要性 \(w_i\) 加权后）到给定投影"距离"最小的。</p>
+ <div class="box statview"><span class="tag">统计学家视角</span> 这是弦距下投影的一个<strong>加权 Fréchet 均值</strong>——一个投影值回归：把一个投影拟合到一堆投影上。</div>
+</section>
+
+<!-- ============ 18. the closed-form solution ============ -->
+<section>
+ <h2>方法 2/4——闭式最优解（命题 1）</h2>
+ <p>构造<strong>加权投影和</strong>并对它做特征分解：</p>
+ <p>\[ \mathbf{M} \;=\; \sum_{i=1}^{k} w_i\,\mathbf{Q}_i\mathbf{Q}_i^\top \;=\; \mathbf{U}\,\Lambda\,\mathbf{U}^\top, \qquad \lambda_1\ge\cdots\ge\lambda_d \]</p>
+ <div class="box result"><span class="tag">命题 1</span>
+ 全局最优是 \( \mathbf{P}^\star = \mathbf{U}_{r'}\mathbf{U}_{r'}^\top \)：投影到 \( \mathbf{M} \) <strong>前 \(r'\) 个特征向量</strong>上。当且仅当存在特征间隙 \( \lambda_{r'} > \lambda_{r'+1} \) 时唯一。</div>
+ <p><strong>用大白话说：</strong>把各概念投影加起来，保留<strong>最一致 / 能量最高</strong>的 \(r'\) 个方向。无需迭代、无需调参、与顺序无关——只要一次特征分解。</p>
+ <div class="box statview"><span class="tag">统计学家视角</span> 这就是<strong>对投影做 PCA</strong>：\(\mathbf{M}\) 像子空间的"散布矩阵"，\(\mathbf{P}^\star\) 保留它的主方向——<strong>披着外衣的 Eckart–Young</strong>。</div>
+</section>
+
+<!-- ============ 19. proof sketch / Ky Fan ============ -->
+<section>
+ <h2>方法 3/4——为什么成立（两行证明）</h2>
+ <p>对任意秩-\(r'\) 投影，\( \|\mathbf{P}-\mathbf{P}_i\|_F^2 = r' + r_i - 2\,\operatorname{tr}(\mathbf{P}\mathbf{P}_i) \)。加权求和后，除一项外全是常数：</p>
+ <p>\[ \sum_i w_i\|\mathbf{P}-\mathbf{P}_i\|_F^2 \;=\; C \;-\; 2\,\operatorname{tr}(\mathbf{P}\,\mathbf{M}). \]</p>
+ <p>于是<strong>最小化距离 = 最大化</strong> \( \operatorname{tr}(\mathbf{P}\mathbf{M}) \)。写 \( \mathbf{P}=\mathbf{V}\mathbf{V}^\top \)：</p>
+ <p>\[ \max_{\mathbf{V}^\top\mathbf{V}=\mathbf{I}_{r'}} \operatorname{tr}(\mathbf{V}^\top\mathbf{M}\mathbf{V}) \;=\; \sum_{j=1}^{r'}\lambda_j \quad\text{（Ky Fan）} \]</p>
+ <div class="box statview"><span class="tag">统计学家视角</span> <strong>Ky Fan 极大原理</strong>：捕获一个对称矩阵的最优秩-\(r'\) 子空间就是它前 \(r'\) 个特征向量张成的空间。这与 PCA、低秩逼近背后是<em>同一个</em>定理。最优是被达到的，不是近似的。</div>
+</section>
+
+<!-- ============ 20. generalizes PaRa ============ -->
+<section>
+ <h2>方法 4/4——它严格推广了旧启发式</h2>
+ <div class="box"><span class="tag" style="background:#5b6678;color:#fff">诚实：闭式解是经典的</span>
+ 在单位权重下它就是子空间的<strong>旗均值（flag mean）</strong>（Marrinan 2014）；一般情况下就是 <strong>Ky Fan / Eckart–Young / PCA</strong>——<em>不是</em>我们的定理。我们的贡献是<strong>识别出</strong>合并限制型适配器<em>恰恰就是</em>这个问题，以及下面这条严格推广。</div>
+ <ul>
+ <li><strong>在满预算下</strong> \( r'=\dim(\sum_i \operatorname{col}\mathbf{Q}_i) \)：前几个特征向量恰好张成 \( \sum_i\operatorname{col}\mathbf{Q}_i \)——<strong>精确复现 PaRa 的拼接+QR</strong>。旧方法 = 我们的一个边界情形。</li>
+ <li><strong>在紧预算下</strong> \( r'<\sum_i r_i \)：不是任意上限 \(\gamma\)，而是保留<strong>能量最高 / 最一致</strong>的 \(r'\) 个方向——一个<strong>能量最优的截断</strong>，它<em>平衡</em>所有概念，而不是饿死最后一个。</li>
+ <li>权重 \( w_i \) 加入了一个显式、有原则的<strong>每概念强度旋钮</strong>，这是旧启发式没有的。</li>
+ </ul>
+ <div class="box result"><span class="tag">回报</span> 同一个对象，一个严格推广：能复现时复现旧结果，预算吃紧时做到可证更优。</div>
+</section>
+
+<!-- ============ 22. algorithm ============ -->
+<section>
+ <h2>整个算法：<span style="color:var(--accent2)">GeoMerge</span></h2>
+ <div class="box" style="font-family:monospace;font-size:.82em;background:#0f1b30;color:#e8eef7;border:none">
+ <strong style="color:#7fd1ff">输入：</strong>概念基 \(\mathbf{Q}_i\)、权重 \(w_i\)、目标秩 \(r'\)<br>
+ <strong style="color:#7fd1ff">1.</strong> 拼接 &nbsp; \( \mathbf{C}=[\sqrt{w_1}\mathbf{Q}_1,\dots,\sqrt{w_k}\mathbf{Q}_k] \)<br>
+ <strong style="color:#7fd1ff">2.</strong> 构造 &nbsp; \( \mathbf{M}=\mathbf{C}\mathbf{C}^\top=\sum_i w_i\mathbf{Q}_i\mathbf{Q}_i^\top \)<br>
+ <strong style="color:#7fd1ff">3.</strong> 特征分解 \( \mathbf{M}=\mathbf{U}\Lambda\mathbf{U}^\top \)<br>
+ <strong style="color:#7fd1ff">4.</strong> <strong style="color:#8affc1">返回</strong> \( \mathbf{Q}^\star \leftarrow \mathbf{U}_{r'} \) &nbsp;（前 \(r'\) 个特征向量）
+ </div>
+ <p><strong>开销：</strong>一次特征分解——<strong>毫秒级</strong>，\( \le 2\times \) 旧截断法的开销。无需训练、无需调参、确定性、与顺序无关。</p>
+ <div class="box statview"><span class="tag">统计学家视角</span> 它字面上就是<strong>对一叠加权正交基做 PCA</strong>。任何统计学家都能三行代码实现。</div>
+</section>
+
+<!-- ============ 23. secondary training C1 (honest) ============ -->
+<section>
+ <h2>一个次要想法——以及一个诚实的零结果</h2>
+ <p>同样的几何也提示：<strong>直接在流形上</strong>训练子空间（Stiefel / Grassmann 优化），去掉那 \(r^2\) 个冗余方向，让基天然保持良态。</p>
+ <div class="cols">
+ <div class="box statview"><span class="tag">干净的一面</span> 这<strong>从构造上</strong>去掉了可识别性规范：条件数恒为 \(1.00\)，而普通 PaRa 在压力下会漂到 \(1.90\)。</div>
+ <div class="box warnbox"><span class="tag">诚实的一面</span> 我们狠狠测过，它带来<em>零可测收益</em>——普通 PaRa 达到相当或更低的损失、相当或更快的收敛。所以我们把它当成一个<strong>零成本、良态的替代品，而非贡献</strong>来报告。</div>
+ </div>
+ <div class="box"><span class="tag" style="background:#b3245b;color:#fff">为什么要明说</span> 把一个干净却<em>没起作用</em>的想法如实报出来，这是严谨科学家该做的事。论文立足于合并，而非包装。</div>
+</section>
+
+<!-- ============ PART 3 DIVIDER ============ -->
+<section data-background-color="#12233f">
+ <div class="divider"><div class="kicker">第三部分</div><h2>实验：真实数字</h2></div>
+</section>
+
+<!-- ============ 24. setup ============ -->
+<section>
+ <h2>实验设置——我们测什么</h2>
+ <div class="cols">
+ <div>
+ <ul>
+ <li><strong>模型：</strong>Stable Diffusion 1.5（之后还有 SDXL 1.0）。</li>
+ <li><strong>8 个概念：</strong>6 个物体（狗、墨镜、背包、茶壶、蜡烛、遥控车）+ 2 种画风（水彩、素描），每个来自 DreamBooth。</li>
+ <li><strong>指标</strong>（越高越好）：
+ <ul>
+ <li><strong>CLIP-I</strong> —— 与参考图的图像相似度</li>
+ <li><strong>DINO-I</strong> —— 物体<em>身份</em>匹配</li>
+ <li><strong>CLIP-T</strong> —— 提示对齐</li>
+ <li><strong>捕获能量</strong> \(\in[0,1]\) —— 合并保留了概念 \(i\) 子空间的多少</li>
+ </ul>
+ </li>
+ </ul>
+ </div>
+ <figure>
+ <img src="figures/gallery_single_concept.jpg" alt="单概念保真度">
+ <figcaption>限制型适配器单独学每个概念都学得不错——例如狗的 CLIP-I / DINO-I = <strong>0.906 / 0.841</strong>。这是我们尚未合并前的一个公平起点。</figcaption>
+ </figure>
+ </div>
+</section>
+
+<!-- ============ NEW: DreamBooth data provenance ============ -->
+<section>
+ <h2>概念从哪来：DreamBooth</h2>
+ <ul>
+ <li>每个概念（你的狗、一把茶壶、一种水彩画风）都是从<strong>少数几张参考图</strong>里学到的——少到 <strong>2–5 张</strong>（两张就已让保真度饱和，附录 Y）。</li>
+ <li>我们给每个概念拟合一个限制型适配器：秩 \(r\)（默认 \(8\)），放在 SD 1.5 的 <strong>128 个注意力权重矩阵</strong>上，每个约 250 秒，其余全部冻结。</li>
+ <li>关键是：每个概念都用<strong>独立的随机种子</strong>训练——不共享初始化（这一点两页后很重要）。</li>
+ </ul>
+ <div class="box intuition"><span class="tag">为什么图这么少</span> 我们不是在重新教模型画画——基础模型本来就会画狗。我们只是刻出一个小子空间，把<em>这一只</em>狗钉住，所以几个样例就够了。</div>
+</section>
+
+<!-- ============ NEW: metrics one by one ============ -->
+<section>
+ <h2>我们怎么量——四个数，一行一个</h2>
+ <ul>
+ <li><strong>CLIP-I</strong> —— 生成图与概念参考图在 <strong>CLIP 图像嵌入空间</strong>里的余弦相似度。"看起来像不像那个东西？"越高越好。</li>
+ <li><strong>DINO-I</strong> —— 同样的余弦，但在 <strong>DINO</strong> 自监督特征空间里，对<em>实例身份</em>敏感（是这一只狗，不是随便一只狗）。比 CLIP-I 更严。</li>
+ <li><strong>CLIP-T</strong> —— 图像与<strong>文字提示</strong>之间的余弦（CLIP 图—文）。"有没有照指令做？"\(=\) 可编辑性。</li>
+ <li><strong>捕获能量</strong> \(\in[0,1]\) —— 一个<em>子空间</em>指标（无需出图）：合并保留了某概念子空间的多少。</li>
+ </ul>
+ <div class="box statview"><span class="tag">统计学家视角</span> 三个图像指标都是固定特征空间里的<strong>余弦相似度</strong>（相关系数）——有界，越高越对齐。捕获能量则是类 \( R^2 \) 的<strong>被保留方差比例</strong>。</div>
+</section>
+
+<!-- ============ NEW DIAGRAM: measurement pipeline ============ -->
+<section>
+ <h2>整条测量流水线，画出来</h2>
+ <figure>
+ <svg viewBox="0 0 780 300" style="width:100%;height:auto;max-height:44vh">
+  <defs><marker id="mp1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#5b6678"/></marker></defs>
+  <rect x="10" y="60" width="120" height="80" rx="10" fill="#eef5ff" stroke="#1f6feb"/><text x="70" y="95" text-anchor="middle" font-size="14" fill="#12233f">2–5 张参考图</text><text x="70" y="115" text-anchor="middle" font-size="14" fill="#12233f">×8 概念</text>
+  <line x1="132" y1="100" x2="168" y2="100" stroke="#5b6678" stroke-width="2" marker-end="url(#mp1)"/>
+  <rect x="170" y="60" width="120" height="80" rx="10" fill="#eef5ff" stroke="#1f6feb"/><text x="230" y="95" text-anchor="middle" font-size="14" fill="#12233f">训练适配器</text><text x="230" y="115" text-anchor="middle" font-size="13" fill="#5b6678">Qᵢ，秩 r</text>
+  <line x1="292" y1="100" x2="328" y2="100" stroke="#5b6678" stroke-width="2" marker-end="url(#mp1)"/>
+  <rect x="330" y="60" width="120" height="80" rx="10" fill="#eafaf4" stroke="#0e8a6e"/><text x="390" y="90" text-anchor="middle" font-size="14" fill="#12233f">GeoMerge</text><text x="390" y="110" text-anchor="middle" font-size="13" fill="#5b6678">预算 r′</text><text x="390" y="128" text-anchor="middle" font-size="13" fill="#5b6678">→ Q⋆</text>
+  <line x1="452" y1="100" x2="488" y2="100" stroke="#5b6678" stroke-width="2" marker-end="url(#mp1)"/>
+  <rect x="490" y="60" width="120" height="80" rx="10" fill="#eef5ff" stroke="#1f6feb"/><text x="550" y="90" text-anchor="middle" font-size="14" fill="#12233f">出 N 个种子</text><text x="550" y="110" text-anchor="middle" font-size="13" fill="#5b6678">HQ DPM++</text><text x="550" y="128" text-anchor="middle" font-size="13" fill="#5b6678">(4–24)</text>
+  <line x1="612" y1="100" x2="648" y2="100" stroke="#5b6678" stroke-width="2" marker-end="url(#mp1)"/>
+  <rect x="650" y="60" width="120" height="80" rx="10" fill="#f3f0ff" stroke="#6b46c1"/><text x="710" y="90" text-anchor="middle" font-size="14" fill="#12233f">打分</text><text x="710" y="110" text-anchor="middle" font-size="12" fill="#5b6678">CLIP-I / DINO-I</text><text x="710" y="127" text-anchor="middle" font-size="12" fill="#5b6678">CLIP-T</text>
+  <rect x="330" y="185" width="120" height="55" rx="10" fill="#e7f7f0" stroke="#0e8a6e" stroke-dasharray="5 4"/><text x="390" y="210" text-anchor="middle" font-size="13" fill="#0e8a6e">捕获能量</text><text x="390" y="228" text-anchor="middle" font-size="12" fill="#5b6678">（无需出图）</text>
+  <line x1="390" y1="142" x2="390" y2="183" stroke="#0e8a6e" stroke-width="2" marker-end="url(#mp1)"/>
+ </svg>
+ <figcaption>每个概念：从几张图学出 \( \mathbf{Q}_i \) → 在预算 \( r' \) 下合并成一个 \( \mathbf{Q}^\star \) → 出若干种子 → 打分。<strong>捕获能量</strong>直接从 \( \mathbf{Q}^\star \) 读出，在画任何图之前。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ 25. near-orthogonal + honesty ============ -->
+<section>
+ <h2>首先：这些概念住在<em>近乎正交</em>的子空间里</h2>
+ <p>独立训练时，这 8 个概念子空间几乎不重叠：平均两两重叠 <strong>0.014</strong>——基本就是随机子空间的下限 \(r/d\)。</p>
+ <figure>
+ <img src="figures/fig_overlap_heatmap.png" alt="重叠热图">
+ <figcaption>两两子空间重叠（0 = 正交，1 = 相同）。非对角 ≈ <strong>0.01</strong>：各概念占据的方向基本相互独立。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ 25b. near-orthogonal honest notes ============ -->
+<section>
+ <h2>关于近乎正交的两点说明</h2>
+ <div class="box warnbox"><span class="tag">一个值得讲的诚实故事</span> 早先一次运行在各概念间<em>共享</em>了随机种子，错误地显示出 <strong>~0.93</strong> 的重叠。我们抓到了它、追溯到共享初始化伪影，并<strong>更正了论文</strong>。独立初始化 → 0.014。</div>
+ <div class="box statview"><span class="tag">统计学家视角</span> 近乎正交的张成 → 主角度约 90° → 子空间处在<strong>"良好分离"</strong>的区间，这正是最优平衡最能起作用的地方。</div>
+</section>
+
+<!-- ============ NEW: init artifact figure ============ -->
+<section>
+ <h2>我们抓到的那个 bug，用一张图说</h2>
+ <figure>
+ <img src="figures/fig_init_artifact.png" alt="初始化伪影重叠">
+ <figcaption>平均两两子空间重叠。<strong>共享初始化种子</strong> → 一个误导性的 <strong>0.931</strong>（子空间看起来几乎相同）。<strong>独立种子</strong> → <strong>0.014</strong>，基本就是随机子空间下限 \( r/d\approx0.0125 \)。近乎正交是真的；早先那个 0.93 是我们追查并更正掉的伪影。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ NEW: captured energy defined ============ -->
+<section>
+ <h2>捕获能量的定义——配一个算例</h2>
+ <p>对于子空间为 \( \mathbf{Q}_i \) 的概念 \(i\) 和合并后的子空间 \( \mathbf{Q}^\star \)：</p>
+ <p>\[ \text{captured}_i \;=\; \frac{\|\mathbf{Q}^{\star\top}\mathbf{Q}_i\|_F^2}{r_i} \;=\; \frac{1}{r_i}\sum_{\ell=1}^{r_i}\cos^2\theta_\ell \;\in[0,1]. \]</p>
+ <ul>
+ <li>若合并<strong>完全包含</strong>概念 \(i\)：每个角 \( \theta_\ell=0^\circ \)，故捕获 \(=1\)（保留）。</li>
+ <li>若合并与它<strong>正交</strong>：每个 \( \theta_\ell=90^\circ \)，捕获 \(=0\)（丢弃）。</li>
+ </ul>
+ <div class="box statview"><span class="tag">统计学家视角</span> 这就是<strong>主角度（CCA 角）的 \( \cos^2 \) 平均</strong>——一个 \( R^2 \)：合并后的子空间还能解释概念 \(i\) 多少方向。</div>
+</section>
+
+<!-- ============ NEW: walk-through merging two adapters (setup) ============ -->
+<section>
+ <h2>手把手：合并<em>两个</em>适配器，一步步来</h2>
+ <p>具体案例（附录 L）：<strong>狗</strong> \( \mathbf{Q}_1 \) 和<strong>墨镜</strong> \( \mathbf{Q}_2 \)，各秩 8（\( \sum r_i=16 \)），挤进预算 \( r'=8 \)——<em>只有一个概念大小的空间</em>。</p>
+ <figure>
+ <svg viewBox="0 0 780 200" style="width:100%;height:auto;max-height:32vh">
+  <defs><marker id="wk1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#5b6678"/></marker></defs>
+  <rect x="10" y="80" width="130" height="60" rx="10" fill="#eef5ff" stroke="#1f6feb"/><text x="75" y="108" text-anchor="middle" font-size="14" fill="#12233f">Q₁（狗）</text><text x="75" y="128" text-anchor="middle" font-size="12" fill="#5b6678">秩 8</text>
+  <rect x="10" y="10" width="130" height="55" rx="10" fill="#eef5ff" stroke="#1f6feb"/><text x="75" y="42" text-anchor="middle" font-size="14" fill="#12233f">Q₂（墨镜）</text>
+  <line x1="142" y1="100" x2="185" y2="90" stroke="#5b6678" stroke-width="2" marker-end="url(#wk1)"/>
+  <line x1="142" y1="40" x2="185" y2="80" stroke="#5b6678" stroke-width="2" marker-end="url(#wk1)"/>
+  <rect x="188" y="55" width="160" height="65" rx="10" fill="#eafaf4" stroke="#0e8a6e"/><text x="268" y="83" text-anchor="middle" font-size="13" fill="#12233f">M = Q₁Q₁ᵀ + Q₂Q₂ᵀ</text><text x="268" y="104" text-anchor="middle" font-size="12" fill="#5b6678">投影和</text>
+  <line x1="350" y1="88" x2="388" y2="88" stroke="#5b6678" stroke-width="2" marker-end="url(#wk1)"/>
+  <rect x="390" y="55" width="155" height="65" rx="10" fill="#eafaf4" stroke="#0e8a6e"/><text x="467" y="80" text-anchor="middle" font-size="13" fill="#12233f">特征分解</text><text x="467" y="101" text-anchor="middle" font-size="12" fill="#5b6678">保留前 8 个方向</text>
+  <line x1="547" y1="88" x2="585" y2="88" stroke="#5b6678" stroke-width="2" marker-end="url(#wk1)"/>
+  <rect x="587" y="55" width="180" height="65" rx="10" fill="#e7f7f0" stroke="#0e8a6e" stroke-width="2"/><text x="677" y="82" text-anchor="middle" font-size="14" fill="#0e8a6e">Q⋆（秩 8）</text><text x="677" y="103" text-anchor="middle" font-size="12" fill="#5b6678">平衡两者</text>
+ </svg>
+ <figcaption>因为两个子空间近乎正交，\( \mathbf{M} \) 有 16 个特征值 \(\approx1\) 的特征方向。保留前 8 个就<strong>把预算平分</strong>——每个概念约 4 个方向存活，而不是一个留 8 个、另一个留 0 个。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ NEW: walk-through numbers ============ -->
+<section>
+ <h2>手把手（续）——每种做法各返回什么</h2>
+ <p>同样的 \( \mathbf{Q}_1,\mathbf{Q}_2 \)、同样的预算 \( r'=8 \)，逐提示 CLIP-I：</p>
+ <table>
+ <tr><th>方法</th><th>CLIP-I 狗</th><th>CLIP-I 墨镜</th><th>最差（最小）</th></tr>
+ <tr><td>\(\gamma\)-截断：拼 [Q₁ Q₂]、QR、留前 8</td><td>0.912</td><td>0.778</td><td>0.778</td></tr>
+ <tr><td><strong>GeoMerge</strong>：\( \mathbf{M} \) 的前 8 个</td><td>0.891</td><td class="win">0.881</td><td class="win"><strong>0.881</strong></td></tr>
+ </table>
+ <div class="box intuition"><span class="tag">把数读出来</span> \(\gamma\)-截断把狗（它排在前面的那个概念）<em>全部</em>保住，却<strong>饿死了墨镜</strong>（0.778）。GeoMerge 在狗上让出一丁点（0.912 → 0.891），去<strong>救回墨镜</strong>（0.778 → 0.881）——最差情形 <strong>+0.103</strong> 的提升，这正是"平衡"的全部意义。</div>
+</section>
+
+<!-- ============ 26. subspace optimality table ============ -->
+<section>
+ <h2>结果 1——合并在子空间层面可证最优</h2>
+ <p>紧预算下的<strong>最差概念捕获能量</strong>（真实适配器）。我们的合并保住每个概念；启发式 \(\gamma\)-截断把被砍掉的那个饿死：</p>
+ <table>
+ <tr><th>\(k\)</th><th>\(\sum r_i\)</th><th>\(r'\)</th><th>GeoMerge</th><th>\(\gamma\)-截断</th><th>\(\Delta\)</th></tr>
+ <tr><td>2</td><td>16</td><td>8</td><td class="win">0.549</td><td>0.015</td><td class="win">+0.534</td></tr>
+ <tr><td>3</td><td>24</td><td>16</td><td class="win">0.728</td><td>0.029</td><td class="win">+0.699</td></tr>
+ <tr><td>4</td><td>32</td><td>16</td><td class="win">0.582</td><td>0.029</td><td class="win">+0.554</td></tr>
+ <tr><td>6</td><td>48</td><td>24</td><td class="win">0.608</td><td>0.043</td><td class="win">+0.565</td></tr>
+ <tr><td>8</td><td>64</td><td>32</td><td class="win">0.626</td><td>0.057</td><td class="win">+0.569</td></tr>
+ </table>
+ <div class="box result"><span class="tag">结果</span> 在 <strong>66 个压缩配置中 100% 达到全局最优</strong>，闭式解精确到 \(7\times10^{-3}\)，目标值比拼接+QR <strong>低 16%</strong>——甚至赢过<strong>最优排序</strong>的基线。</div>
+ <div class="warnbox box" style="font-size:.8em"><span class="tag">公平的说明</span> 捕获能量是<em>我们自己的目标</em>，所以这个差距部分是构造出来的。决定性检验必须是一个我们<strong>不</strong>优化的指标 → 见下页。</div>
+</section>
+
+<!-- ============ NEW: oracle-best baseline ============ -->
+<section>
+ <h2>"连<em>最优排序</em>的基线都赢"是什么意思</h2>
+ <p>有人会质疑："\(\gamma\)-截断输，只是因为拼接<strong>顺序</strong>不走运。"于是我们给 \(\gamma\)-截断它能有的最好顺序——<strong>所有排序里的最优（oracle）</strong>——再比一次（最差概念捕获能量，半预算）：</p>
+ <table>
+ <tr><th>\(k\)</th><th>GeoMerge</th><th>\(\gamma\) 默认</th><th>\(\gamma\) 按能量排</th><th>\(\gamma\) 最优排序</th></tr>
+ <tr><td>3</td><td class="win">0.568</td><td>0.022</td><td>0.022</td><td>0.022</td></tr>
+ <tr><td>4</td><td class="win">0.583</td><td>0.029</td><td>0.029</td><td>0.029</td></tr>
+ <tr><td>6</td><td class="win">0.607</td><td>0.043</td><td>0.043</td><td>0.044</td></tr>
+ <tr><td>8</td><td class="win">0.626</td><td>0.057</td><td>0.057</td><td>0.058</td></tr>
+ </table>
+ <div class="box result"><span class="tag">结果</span> 排序<strong>几乎撼动不了</strong> \(\gamma\)-截断（0.057 → 0.058）：对一叠拼起来的基做硬截断，<em>无论</em>什么顺序都会丢掉尾部概念。GeoMerge 在全部四种设置上都以 \(+0.55\) 到 \(+0.57\) 胜出。这个差距不是运气不好的排序造成的。</div>
+</section>
+
+<!-- ============ 27. decisive test worst DINO ============ -->
+<section>
+ <h2>结果 2——胜势在一个我们<em>不</em>优化的指标上依然成立</h2>
+ <p>DINO-I 衡量渲染出的<strong>物体身份</strong>——与我们的目标毫无关系。在 \(k=4\)、\(r'=16\) 时：</p>
+ <table>
+ <tr><th>概念（顺序）</th><th>GeoMerge</th><th>\(\gamma\)-截断</th></tr>
+ <tr><td>狗（第 1）</td><td>0.645</td><td>0.831</td></tr>
+ <tr><td>墨镜（第 2）</td><td>0.667</td><td>0.726</td></tr>
+ <tr><td>背包（第 3）</td><td class="win">0.516</td><td>0.364</td></tr>
+ <tr><td>茶壶（第 4）</td><td>0.540</td><td>0.493</td></tr>
+ <tr><td><strong>最差（最小）</strong></td><td class="win"><strong>0.516</strong></td><td>0.364</td></tr>
+ </table>
+ <div class="box result"><span class="tag">结果</span> 在<strong>不牺牲均值</strong>（0.59 vs 0.60）的前提下，把<strong>最差</strong>概念的身份抬高 <strong>+0.15</strong>。启发式饿死了排在后面的"背包"；我们保住了它。</div>
+</section>
+
+<!-- ============ 27b. worst-concept vs k figure ============ -->
+<section>
+ <h2>最差概念身份随 \(k\) 增大的变化</h2>
+ <figure>
+ <img src="figures/fig_dino_vs_k.png" alt="dino 随 k">
+ <figcaption>最差概念身份随概念数 \(k\) 的变化。GeoMerge（蓝）在测过的每个 \(k\) 都胜出（\(\Delta\) +0.01 至 +0.08）。诚实地说：随 \(k\) 增大、基础模型的地板效应占主导，差距会缩小。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ NEW: generative floor ============ -->
+<section>
+ <h2>核心的微妙之处：<em>生成地板</em></h2>
+ <p>为什么巨大的子空间差距（\(+0.5\)）没有变成巨大的<em>图像</em>差距？因为一个被 \(\gamma\)-截断打到 \(\sim\!0\) 的概念，仍会渲染出一个<strong>泛泛</strong>的版本——冻结的基础模型加上提示，本来就能画出<em>一只</em>狗。这给 CLIP-I / DINO-I 垫了一个地板（\(\sim\)0.6–0.7）。</p>
+ <table>
+ <tr><th>\(k\)</th><th>\(r'\)</th><th>\(\Delta\)CLIP-I\(_{\min}\)</th><th>\(\Delta\)DINO-I\(_{\min}\)</th></tr>
+ <tr><td>4</td><td>16</td><td class="win">+0.039</td><td class="win">+0.087</td></tr>
+ <tr><td>4</td><td>24</td><td class="win">+0.023</td><td class="win">+0.118</td></tr>
+ <tr><td>6</td><td>24</td><td>−0.001</td><td>+0.002</td></tr>
+ <tr><td>8</td><td>24</td><td>−0.029</td><td>−0.028</td></tr>
+ </table>
+ <div class="box warnbox"><span class="tag">诚实，且是关键</span> 优势在<strong>身份最要紧</strong>处（DINO-I）、且预算<strong>相对 \(k\) 吃紧</strong>时最清晰；在高 \(k\) 时被冲淡。子空间最优性是无条件的——<em>图像</em>层面的回报真实但被这个地板所限。负面结果我们也照实展示，不只报喜。</div>
+</section>
+
+<!-- ============ 30. non-strawman ============ -->
+<section>
+ <h2>结果 3——它也赢过<em>做过平衡</em>的基线（决定性对照）</h2>
+ <p>"\(\gamma\)-截断只是硬截断，任何做过平衡的启发式都能抹平这个差距。"于是我们造了两个<strong>调过的平衡</strong>同族基线（按比例分配 + 轮询贪心），并与<strong>每个情形里它们中最好的那个</strong>比较：</p>
+ <table>
+ <tr><th>指标</th><th>\(\Delta\)（GeoMerge − 最佳平衡基线）</th><th>95% 置信区间 / 胜场</th></tr>
+ <tr><td>最差概念 DINO-I</td><td class="win">+0.043</td><td>[+0.029, +0.056]，11/12 ✓</td></tr>
+ <tr><td>全部在场率</td><td>+0.035</td><td>跨过 0，5/12（不显著）</td></tr>
+ </table>
+ <div class="box result"><span class="tag">结果</span> 单靠平衡就把捕获能量从 0.008 抬到 ~0.25——但<strong>最优性还在平衡之外买到了额外的最差情形身份提升</strong>（12 组中 11 组，配对自助法）。</div>
+ <div class="box warnbox" style="font-size:.82em"><span class="tag">诚实</span> 在<em>全部在场率</em>上这点额外优势<em>并不</em>显著（5/12）。我们如实说明。</div>
+</section>
+
+<!-- ============ NEW: how baselines are built ============ -->
+<section>
+ <h2>四种秩-\(r'\) 子空间是怎么造出来的</h2>
+ <figure>
+ <svg viewBox="0 0 780 330" style="width:100%;height:auto;max-height:46vh">
+  <rect x="10" y="10" width="375" height="150" rx="10" fill="#fff4f0" stroke="#b3541e"/>
+  <text x="197" y="38" text-anchor="middle" font-size="15" font-weight="700" fill="#b3541e">γ-截断（硬截断）</text>
+  <text x="197" y="66" text-anchor="middle" font-size="13" fill="#12233f">拼 [Q₁ Q₂ …]、QR、留前 r′ 列</text>
+  <text x="197" y="94" text-anchor="middle" font-size="13" fill="#5b6678">→ 一个概念接一个概念填预算</text>
+  <text x="197" y="124" text-anchor="middle" font-size="13" fill="#5b6678">最差概念捕获 ≈ 0.008（被饿死）</text>
+  <rect x="405" y="10" width="365" height="150" rx="10" fill="#f4f7fb" stroke="#dbe3ee"/>
+  <text x="587" y="38" text-anchor="middle" font-size="15" font-weight="700" fill="#12233f">按比例分配</text>
+  <text x="587" y="66" text-anchor="middle" font-size="13" fill="#12233f">每个概念拿自己前 r′/k 个方向，</text>
+  <text x="587" y="89" text-anchor="middle" font-size="13" fill="#12233f">并集后正交化</text>
+  <text x="587" y="124" text-anchor="middle" font-size="13" fill="#5b6678">最差概念捕获 ≈ 0.25（已平衡）</text>
+  <rect x="10" y="175" width="375" height="145" rx="10" fill="#f4f7fb" stroke="#dbe3ee"/>
+  <text x="197" y="203" text-anchor="middle" font-size="15" font-weight="700" fill="#12233f">轮询贪心</text>
+  <text x="197" y="231" text-anchor="middle" font-size="13" fill="#12233f">反复加入当前被饿死概念的</text>
+  <text x="197" y="254" text-anchor="middle" font-size="13" fill="#12233f">最佳新方向</text>
+  <text x="197" y="288" text-anchor="middle" font-size="13" fill="#5b6678">最差概念捕获 ≈ 0.25（已平衡）</text>
+  <rect x="405" y="175" width="365" height="145" rx="10" fill="#e7f7f0" stroke="#0e8a6e" stroke-width="2"/>
+  <text x="587" y="203" text-anchor="middle" font-size="15" font-weight="700" fill="#0e8a6e">GeoMerge（最优）</text>
+  <text x="587" y="233" text-anchor="middle" font-size="13" fill="#12233f">M = Σ wᵢ QᵢQᵢᵀ 的前 r′ 个特征向量</text>
+  <text x="587" y="264" text-anchor="middle" font-size="13" fill="#5b6678">最差概念捕获 ≈ 0.29（最优）</text>
+  <text x="587" y="293" text-anchor="middle" font-size="13" fill="#0e8a6e">最差 DINO 比最佳平衡再高 +0.043</text>
+ </svg>
+ <figcaption>两个"平衡"基线（按比例、轮询）<strong>不是稻草人</strong>——它们已经抹平了 \(\gamma\)-截断的饿死（0.008 → 0.25）。GeoMerge 的优势（0.29，且 11/12 组合中最差 DINO 高 \(+0.043\)）才是来自<strong>最优性</strong>、而非仅仅平衡的那部分。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ 31. qualitative gallery + k4 ============ -->
+<section>
+ <h2>结果 4——你能看得见</h2>
+ <div class="cols">
+ <figure>
+ <img src="figures/merge_gallery_k4.jpg" alt="k4 画廊" style="max-height:42vh">
+ <figcaption><strong>4 概念合并。</strong>上（我们）vs 下（\(\gamma\)-截断）。两者都画出了每个概念，但我们在不牺牲其他概念的前提下守住了<em>最差</em>那个（背包：0.873 vs 0.803）。</figcaption>
+ </figure>
+ <div>
+ <div class="box result"><span class="tag">头条那张图（前面那页）</span> 在"狗 + 墨镜 + 茶壶"、紧预算下：<strong>三者全在场的出图比例达 92%</strong>（我们）vs <strong>33%</strong>（\(\gamma\)-截断）。严格的 24 种子配对估计：\(\Delta\,+0.38\)，置信区间 \([+0.17,+0.58]\)。</div>
+ <div class="box statview"><span class="tag">统计学家视角</span> "全部在场"和"最差概念"都是<strong>最差情形（最小值）准则</strong>——当一个合并模型必须服务<em>每一个</em>概念、且好坏取决于它丢掉的那个时，这才是对的损失。</div>
+ </div>
+ </div>
+</section>
+
+<!-- ============ NEW: captured vs budget curve ============ -->
+<section>
+ <h2>捕获能量在<em>整个</em>预算区间上的表现</h2>
+ <figure>
+ <img src="figures/fig_captured_vs_budget.png" alt="捕获能量 vs 预算">
+ <figcaption>最差概念捕获能量随预算 \( r' \) 从紧到满的扫描（\(k=4,6\)）。\(\gamma\)-截断（橙）在几乎整个区间里都让至少一个概念接近<strong>零</strong>，只在接近满预算时才跳起来；GeoMerge（蓝）保持 <strong>最小值 \(\approx\) 均值</strong>——每个预算下所有概念都平衡。两者只有在什么都不截断时才在 1.0 相遇。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ 32. breadth honest ============ -->
+<section>
+ <h2>结果 5——它成立得有多<em>广</em>（一个预注册的、诚实的界）</h2>
+ <p>我们预注册了一个严格准则（在 &gt;60% 的组合上赢最差情形<strong>且</strong>聚合置信区间不含 0），并跑了<strong>24 种组合 × 24 种子</strong>、紧预算：</p>
+ <table>
+ <tr><th>量</th><th>数值</th><th>结论</th></tr>
+ <tr><td>全部在场，聚合 \(\Delta\)</td><td class="win">+0.082</td><td>置信区间 [+0.016, +0.148] —— 显著 ✓</td></tr>
+ <tr><td>最差概念 CLIP-I，聚合 \(\Delta\)</td><td class="win">+0.021</td><td>置信区间 [+0.009, +0.034] —— 显著 ✓</td></tr>
+ <tr><td>获胜组合数</td><td>14/24（58%）</td><td><em>低于 60% 门槛</em> ✗</td></tr>
+ <tr><td>显著正 / 显著负</td><td>2 / 1</td><td>—</td></tr>
+ </table>
+ <div class="box warnbox"><span class="tag">我们没有放松门槛</span> 一个<strong>虽小但显著的聚合优势，出现在勉强过半</strong>的组合上——不是压倒性多数的胜利。我们如实报告，而不是把目标从 60% 挪到 58%。</div>
+</section>
+
+<!-- ============ PART 4 DIVIDER ============ -->
+<section data-background-color="#12233f">
+ <div class="divider"><div class="kicker">第四部分</div><h2>难啃的问题我们也查了</h2>
+ <p style="font-size:.7em;opacity:.9">一份 8 页附录：约 35 个小节、18 张图，消融、稳健性、负对照。</p></div>
+</section>
+
+<!-- ============ 33. SDXL replication ============ -->
+<section>
+ <h2>稳健性 1——它在第二个模型上复现（SDXL 1.0）</h2>
+ <p>审稿人的第一个问题："这是不是 SD1.5 专属的？"不是。我们把适配器移植到 <strong>SDXL 1.0</strong> 并重训。单概念保真度几乎与 SD1.5 一致（狗 0.923 / 0.833）。</p>
+ <table>
+ <tr><th>\(k\)</th><th>GeoMerge</th><th>\(\gamma\)-截断</th><th>\(\Delta\) 最差 DINO-I</th></tr>
+ <tr><td>2</td><td class="win">0.723</td><td>0.624</td><td class="win">+0.099</td></tr>
+ <tr><td>3</td><td class="win">0.563</td><td>0.484</td><td class="win">+0.079</td></tr>
+ <tr><td>4</td><td class="win">0.477</td><td>0.366</td><td class="win">+0.111</td></tr>
+ </table>
+ <div class="box result"><span class="tag">结果</span> 在不同骨干上，符号相同、量级相当——而且 \(k=3\) 的全部在场优势也复现（1.00 vs 0.875）。<strong>并非骨干专属。</strong></div>
+</section>
+
+<!-- ============ 33b. SDXL single-concept figure ============ -->
+<section>
+ <h2>SDXL 单概念保真度</h2>
+ <figure>
+ <img src="figures/sdxl_fidelity_r16.jpg" alt="sdxl 保真度">
+ <figcaption>SDXL 单概念渲染（秩 16）——在更新、更强的模型上，合并之前，适配器就把每个概念个性化得同样好。</figcaption>
+ </figure>
+</section>
+
+<!-- ============ NEW: how SDXL was ported ============ -->
+<section>
+ <h2>SDXL 是怎么移植的（以及它的健全性检验）</h2>
+ <ul>
+ <li>SDXL 的<strong>管线不同</strong>：双文本编码器 + <kbd>add_time_ids</kbd>，而且是 <strong>560</strong> 个适配器层，SD 1.5 只有 128 个。限制型适配器与维度无关，所以能直接嵌入。</li>
+ <li>在 <strong>768 px、800 步</strong>下重训 6 个概念；用<em>同一批</em> \( \mathbf{Q}_i \) 对两种方法重跑合并套件。</li>
+ </ul>
+ <table>
+ <tr><th>概念</th><th>SDXL CLIP-I / DINO-I</th><th>SD1.5 参照</th></tr>
+ <tr><td>狗</td><td>0.907 / 0.849</td><td>0.906 / 0.841</td></tr>
+ <tr><td>墨镜</td><td>0.884 / 0.710</td><td>0.878 / 0.710</td></tr>
+ <tr><td>茶壶</td><td>0.868 / 0.575</td><td>0.862 / 0.568</td></tr>
+ </table>
+ <div class="box result"><span class="tag">健全性检验通过</span> 单概念保真度在两个骨干上<strong>几乎一致</strong>——所以在做任何合并比较<em>之前</em>，移植是忠实的。只有这样，我们才相信复现出来的合并优势。</div>
+</section>
+
+<!-- ============ 34. vs additive family ============ -->
+<section>
+ <h2>稳健性 2——对比实践者真正在用的合并法</h2>
+ <p>在 SDXL 上端到端对比加性家族（朴素 LoRA 求和、正交适配、ZipLoRA）。<strong>最差</strong> = 两个概念中的最小值，8 种子：</p>
+ <table>
+ <tr><th>任务</th><th>方法</th><th>最差 CLIP-I</th><th>最差 DINO-I</th><th>全部在场</th></tr>
+ <tr><td rowspan="3">狗+墨镜</td><td><strong>GeoPaRa</strong></td><td class="win">0.665</td><td class="win">0.219</td><td class="win">1.00</td></tr>
+ <tr><td>朴素求和</td><td>0.579</td><td>0.117</td><td>0.00</td></tr>
+ <tr><td>正交适配</td><td>0.646</td><td>0.173</td><td>1.00</td></tr>
+ <tr><td rowspan="3">狗+背包</td><td><strong>GeoPaRa</strong></td><td class="win">0.731</td><td>0.209</td><td>1.00</td></tr>
+ <tr><td>朴素求和</td><td>0.650</td><td>0.254</td><td>1.00</td></tr>
+ <tr><td>正交适配</td><td>0.724</td><td>0.199</td><td>1.00</td></tr>
+ <tr><td rowspan="2">茶壶+素描</td><td><strong>GeoPaRa</strong></td><td>0.672</td><td>0.190</td><td>1.00</td></tr>
+ <tr><td>朴素求和</td><td>0.715</td><td>0.195</td><td>1.00</td></tr>
+ </table>
+ <div class="box warnbox"><span class="tag">诚实的结论</span> <strong>有竞争力，但非碾压。</strong>两处一致的赢：它<em>从不</em>像朴素求和那样崩塌（全部在场 1.00 vs 0.00），且<strong>无需每对学习的系数</strong>（ZipLoRA 需要）。在最差情形保真度上，约一半的格子打平或赢，并有两处诚实的失利。</div>
+</section>
+
+<!-- ============ 35. robustness of objective + stiefel cut + appendix breadth ============ -->
+<section>
+ <h2>稳健性 3——连目标函数都不是关键</h2>
+ <div class="cols">
+ <div class="box statview"><span class="tag">一个更有原则的目标</span> 我们推导了<strong>可达权重</strong>目标 \( \sum_i w_i\|(\mathbf{P}_i-\mathbf{P})\mathbf{W}_0\|_F^2 \) 的闭式解（又是 Ky Fan）。它挑出的是一个确实不同的子空间（平均主角度 <strong>42.6°</strong>）……</div>
+ <div class="box result"><span class="tag">……但结果相同</span> ……却带来<strong>零可测的图像差异</strong>（最差 DINO-I \(\Delta\,-0.006\)，置信区间 \([-0.023,+0.010]\)）。结论对目标函数稳健，所以我们保留更简单的那个。</div>
+ </div>
+ <div class="box"><span class="tag" style="background:#12233f;color:#fff">8 页附录的其余部分</span>
+ 秩 / 数据 / 采样器 / 层的消融；效率（合并耗时<strong>毫秒级</strong>，\(\le2\times\) 截断法）；可编辑性保持（4 路合并后 CLIP-T 不变）；采样器稳健（CLIP-I 波动仅 <strong>0.007</strong>）；数据高效（<strong>2 张参考图</strong>即饱和保真度）；近正交初始化更正；最优排序公平性检验；Stiefel 训练压力扫描——每一条主张都可追溯到一个 JSON 结果文件。</div>
+</section>
+
+<!-- ============ NEW: reachable-weight objective worked ============ -->
+<section>
+ <h2>一个更有原则的目标——把它推出来</h2>
+ <p>裸 GeoMerge 度量的是<em>投影</em>之间的距离。有人会问：是不是该按真正能到达冻结权重 \( \mathbf{W}_0 \) 的量来加权？于是我们最小化<strong>可达权重</strong>重构：</p>
+ <p>\[ f(\mathbf{P})=\sum_i w_i\,\|(\mathbf{P}_i-\mathbf{P})\mathbf{W}_0\|_F^2. \]</p>
+ <p>同样的迹代数给出闭式解（又是 Ky Fan）：\( \mathbf{P}^\star= \) \( \mathbf{G}=\mathbf{M}\mathbf{R}+\mathbf{R}\mathbf{M}-W\mathbf{M} \) 的前 \(r'\) 个特征向量，其中 \( \mathbf{M}=\mathbf{W}_0\mathbf{W}_0^\top \)、\( \mathbf{R}=\sum_i w_i\mathbf{P}_i \)、\( W=\sum_i w_i \)。</p>
+ <div class="box statview"><span class="tag">健全性 + 结果</span> 令 \( \mathbf{M}=\mathbf{I} \)，\( \mathbf{G} \) 塌回 \( 2\mathbf{R}-W\mathbf{I} \)——<strong>正好就是 GeoMerge</strong>。实测它挑出的是一个确实不同的子空间（平均主角度 <strong>42.6°</strong>），却带来<strong>零可测的图像差异</strong>（最差 DINO \(\Delta-0.006\)）。结论对目标函数稳健，所以我们保留更简单的那个。</div>
+</section>
+
+<!-- ============ NEW: conditioning measured ============ -->
+<section>
+ <h2>条件数这一主张，量出来：\(1.90 \to 1.00\)</h2>
+ <p>我们在 SDXL 上对 Stiefel 训练（C1）做了压力测试——高秩 \(\{16,32\}\times\) 激进学习率 \(\{2{\times}10^{-4},10^{-3}\}\)：</p>
+ <table>
+ <tr><th>设置</th><th>cond(B) 普通 / Stiefel</th><th>最终损失 普通 / geo</th><th>步数 普通 / geo</th></tr>
+ <tr><td>R16 lr 2e-4</td><td>1.09 / <strong>1.00</strong></td><td>.098 / .104</td><td>421 / 422</td></tr>
+ <tr><td>R16 lr 1e-3</td><td>1.67 / <strong>1.00</strong></td><td>.096 / .103</td><td>267 / 421</td></tr>
+ <tr><td>R32 lr 1e-3</td><td>1.90 / <strong>1.00</strong></td><td>.096 / .105</td><td>421 / 421</td></tr>
+ </table>
+ <div class="box warnbox"><span class="tag">保证是真的，收益是零</span> Stiefel 基把条件数稳在<strong>恰好 1.00</strong>，而普通版在压力下漂到 <strong>1.90</strong>——这个主张成立且随压力放大。但普通版达到<em>相当或更低</em>的损失、有时收敛<em>更快</em>（267 vs 421 步），而 \(1.9\) 仍然良态。所以我们把 C1 当成<strong>零成本的替代品，而非收益</strong>来报告——论文立足于合并。</div>
+</section>
+
+<!-- ============ PART 5 DIVIDER — closing ============ -->
+<section data-background-color="#12233f">
+ <div class="divider"><div class="kicker">第五部分</div><h2>为何深刻 · 局限 · 要点</h2></div>
+</section>
+
+<!-- ============ 36. why deep ============ -->
+<section>
+ <h2>为什么这项工作深刻</h2>
+ <div class="box deep"><span class="tag">为什么深刻</span>
+ 一个杂乱的工程小把戏（"把基拼起来再砍掉"）被揭示为一个<strong>没有目标的估计量</strong>。我们说出了那个正确的对象——<strong>格拉斯曼流形上的一个加权子空间均值</strong>——并继承了一个<strong>闭式的、可证全局的最优解</strong>。旧启发式变成一个<em>边界情形</em>；紧预算区间获得了一条有原则、与顺序无关、无需调参的规则。</div>
+ <div class="box statview"><span class="tag">统计学家视角</span> 这个思路模板正是你所看重的：拿一个拍脑袋的流程，识别出<strong>正确的几何与损失</strong>，最优估计量便从经典理论（Ky Fan / PCA / CCA / 投影）里自然掉出来。贡献在于<strong>正确的表述</strong>，并经实证验证、不过度声张。</div>
+</section>
+
+<!-- ============ 37. limits ============ -->
+<section>
+ <h2>诚实的局限（直说）</h2>
+ <ul>
+ <li><strong>子空间层面的保证坚不可摧；像素层面被地板压住。</strong>最优性在子空间层面精确成立，但基础模型的<em>生成地板</em>会掩盖图像指标上的增益，除非在低秩 / 最差情形区间。</li>
+ <li><strong>合成的广度有限。</strong>一个真实、显著的聚合优势——但只出现在<em>勉强过半</em>（58%）的组合上，在模型本就能画出两个概念的地方被压平到持平。</li>
+ <li><strong>跨家族：有竞争力，非碾压。</strong>对比专门设计的加性合并，我们更稳健、更免调参，但不是压倒性领先。</li>
+ <li><strong>训练几何这个想法（C1）没有可测收益</strong>——作为一个干净的替代品报告，而非胜利。</li>
+ </ul>
+ <div class="box"><span class="tag" style="background:#0e8a6e;color:#fff">这是成熟，不是软肋</span> 一个可证的子空间结果 + 一条坦诚的实证边界，是<strong>比过度包装的"最先进"更强的科学</strong>。</div>
+</section>
+
+<!-- ============ 38. takeaways ============ -->
+<section>
+ <h2>要点</h2>
+ <div class="box intuition"><span class="tag">1 · 重新表述</span> 一个"投影适配器"就是<strong>格拉斯曼流形上的一个点</strong>；合并若干个就是<strong>子空间的加权均值</strong>。</div>
+ <div class="box keyidea"><span class="tag">2 · 结果</span> 这个均值有一个<strong>闭式、可证最优</strong>的解——一次特征分解（Ky Fan / PCA）。它严格推广并在子空间层面胜过此前的启发式，在第二个模型上复现，并且比人们在用的合并法更稳健、更免调参。</div>
+ <div class="box deep"><span class="tag">3 · 诚实</span> 子空间最优性<strong>坚不可摧</strong>；图像指标增益<strong>真实但有界</strong>，被模型的生成地板所限——而且我们准确指出界在哪里。</div>
+ <div class="box statview" style="font-size:.95em"><span class="tag">一句话结论</span> <strong>正确的几何，把一个没原则的合并变成一个你早就会算的最优估计量。</strong></div>
+</section>
+
+<!-- ============ 39. closing / thank you ============ -->
+<section class="title-slide" data-background-color="#ffffff">
+ <div class="kicker">谢谢</div>
+ <h1 style="font-size:1.3em">提问？</h1>
+ <p class="tagline">GeoPaRa —— 合并投影适配器是一个子空间求均值的问题，且有闭式最优解。能有原则处有原则，须诚实处诚实。</p>
+ <div class="byline"><strong>Anonymous</strong><br><span class="venue"></span></div>
+</section>
+
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/plugin/notes/notes.min.js"></script>
+<script>
+window.MathJax = { tex:{inlineMath:[['\\(','\\)']], displayMath:[['\\[','\\]']]}, svg:{fontCache:'global'} };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<script>
+Reveal.initialize({
+ hash:true, slideNumber:'c/t', width:1280, height:800, margin:0.045,
+ transition:'slide', controls:true, progress:true, center:true,
+ plugins:[ RevealNotes ]
+});
+</script>
+</body>
+</html>
